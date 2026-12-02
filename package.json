@@ -26,6 +26,7 @@
     "dev": "node scripts/start-local.js",
     "build": "react-scripts build",
     "test": "react-scripts test",
+    "test:api": "node --test tests/pulseGrow.test.js",
     "eject": "react-scripts eject",
     "create-internal-user": "node scripts/create-internal-user.js"
   },

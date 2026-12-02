@@ -18,6 +18,11 @@ require("dotenv").config({ path: path.join(__dirname, "..", ".env") });
 
 const http = require("http");
 const { URL } = require("url");
+const { localSegments } = require("../api/_lib/routeMatcher");
+
+// Catch-all group: its dispatcher does its own routing and authentication.
+const PULSE_GROW_BASE = "/api/integrations/pulse-grow/";
+const pulseGrow = require("../api/integrations/pulse-grow/[[...path]].js");
 
 // ── Route table: exactly the two groups this app ships ─────────────────────
 const routes = {
@@ -74,7 +79,11 @@ const server = http.createServer(async (req, res) => {
     req.query = Object.fromEntries(url.searchParams.entries());
     adaptResponse(res);
 
-    const handler = routes[url.pathname];
+    let handler = routes[url.pathname];
+    if (url.pathname.startsWith(PULSE_GROW_BASE)) {
+      req.query["[...path]"] = localSegments(url.pathname, PULSE_GROW_BASE);
+      handler = pulseGrow;
+    }
     if (!handler) {
       res.statusCode = 404;
       res.setHeader("Content-Type", "application/json");
