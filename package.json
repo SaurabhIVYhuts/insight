@@ -28,6 +28,7 @@
     "deploy": "npm run build && wrangler deploy",
     "preview": "npm run build && wrangler dev --var SHARED_STORE:mongo",
     "test": "react-scripts test",
+    "test:api": "node --test tests/pulseGrow.test.js",
     "eject": "react-scripts eject",
     "create-internal-user": "node scripts/create-internal-user.js"
   },

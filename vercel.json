@@ -2,7 +2,8 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
     "api/insights/[[...path]].js": { "maxDuration": 60 },
-    "api/auth/[[...path]].js": { "maxDuration": 15 }
+    "api/auth/[[...path]].js": { "maxDuration": 15 },
+    "api/integrations/pulse-grow/[[...path]].js": { "maxDuration": 20 }
   },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }

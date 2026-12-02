@@ -100,7 +100,53 @@ async function getSnapshotsInRange(from, to) {
         .lean();
 }
 
+// Read helpers for the Pulse Grow integration (api/_lib/pulseGrow/data.js).
+// Only successful snapshots are served externally.
+const QUERY_TIMEOUT_MS = 8000;
+
+// Tiny lookup identifying the newest snapshot and whether it has changed.
+async function getLatestSnapshotVersion() {
+    await connectToDatabase();
+    return InsightSnapshot.findOne({ status: "success" }, { date: 1, generatedAt: 1, updatedAt: 1, _id: 0 })
+        .sort({ date: -1 })
+        .maxTimeMS(QUERY_TIMEOUT_MS)
+        .lean();
+}
+
+async function getSnapshotFields(date, fields) {
+    await connectToDatabase();
+    const projection = Object.fromEntries(fields.map((f) => [f, 1]));
+    return InsightSnapshot.findOne({ date, status: "success" }, { ...projection, _id: 0 })
+        .maxTimeMS(QUERY_TIMEOUT_MS)
+        .lean();
+}
+
+// One bounded page of daily totals, filtered and paginated in the database.
+async function getSnapshotTotalsPage({ from, to, order, skip, limit }) {
+    await connectToDatabase();
+    const filter = { status: "success" };
+    if (from || to) {
+        filter.date = {};
+        if (from) filter.date.$gte = from;
+        if (to) filter.date.$lte = to;
+    }
+    const projection = { date: 1, generatedAt: 1, totalInventory: 1, availableInventory: 1, soldOutInventory: 1, soldOutPercentage: 1, countries: 1, _id: 0 };
+    const [docs, total] = await Promise.all([
+        InsightSnapshot.find(filter, projection)
+            .sort({ date: order === "asc" ? 1 : -1 })
+            .skip(skip)
+            .limit(limit)
+            .maxTimeMS(QUERY_TIMEOUT_MS)
+            .lean(),
+        InsightSnapshot.countDocuments(filter).maxTimeMS(QUERY_TIMEOUT_MS),
+    ]);
+    return { docs, total };
+}
+
 module.exports = {
+    getLatestSnapshotVersion,
+    getSnapshotFields,
+    getSnapshotTotalsPage,
     istDateString,
     saveSnapshot,
     updateSnapshotEmailStatus,
